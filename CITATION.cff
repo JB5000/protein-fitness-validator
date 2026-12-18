@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "Protein Fitness Validator"
+message: "Please cite this repository as:"
+authors:
+  - family-names: "Bentes"
+    given-names: "João"
+abstract: "Validator of pre-trained protein predictors against measured ProteinGym assays: where each model fails and when not to trust it. Design stage."
+repository-code: "https://github.com/JB5000/protein-fitness-validator"
+license: "MIT"
+url: "https://github.com/JB5000/protein-fitness-validator"
