@@ -7,6 +7,14 @@ it will be replaced by the full plain-language README (question, data,
 command, results, limitations) once the first comparison runs end to
 end.
 
+Design documents prepared so far: `docs/DATASET_CANDIDATES.md`,
+`docs/DATASET_SELECTION.md`, `docs/DESIGN_NOTE.md`,
+`docs/ASSAY_SHORTLIST.md`, `docs/ASSAY_FORMAT.md`,
+`docs/PREDICTOR_SOURCES.md`, `docs/METRICS.md`, `docs/DECISION.md`
+and `docs/FAILURE_GUIDE.md`, plus the tested input checkers in
+`scripts/` (`check_assay_csv.py`, `summarize_assay.py`). No assay
+has been downloaded into this repository and no comparison has run.
+
 ## Question
 
 Against a few measured ProteinGym assays, where do pre-trained
