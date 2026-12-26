@@ -29,14 +29,12 @@ class SummarizeAssayTests(unittest.TestCase):
             self.assertEqual(summary["score_max"], 2.0)
             self.assertEqual(summary["bins"], {"0": 1, "1": 2})
 
-    def test_empty_csv_gives_zeroes(self) -> None:
+    def test_empty_csv_is_refused_by_the_guard(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "assay.csv"
             path.write_text(HEADER, encoding="utf-8")
-            summary = summarize(path)
-            self.assertEqual(summary["rows"], 0)
-            self.assertEqual(summary["score_mean"], 0.0)
-            self.assertEqual(summary["bins"], {})
+            with self.assertRaises(ValueError):
+                summarize(path)
 
 
 if __name__ == "__main__":

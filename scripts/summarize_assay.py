@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Summarise a validated assay CSV: row count, score range, bin counts.
+"""Summarise an assay CSV: row count, score range, bin counts.
 
-Prints the numbers the freeze record states for the chosen assay
-(ASSAY_FORMAT.md): data rows, DMS Score min/mean/max, and rows
-per DMS Score Bin. Assumes check_assay_csv.py already passed.
+Refuses invalid input: check_assay_csv.py runs first and any
+problem raises ValueError before summarising. Prints the numbers
+the freeze record states for the chosen assay (ASSAY_FORMAT.md).
 """
 
 from __future__ import annotations
@@ -15,8 +15,14 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_assay_csv import check as _check_assay_csv
+
 
 def summarize(path: Path) -> dict:
+    problems = _check_assay_csv(path)
+    if problems:
+        raise ValueError("; ".join(problems))
     with path.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
     scores = [float(row["DMS Score"]) for row in rows]
@@ -31,11 +37,15 @@ def summarize(path: Path) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Summarise a validated ProteinGym assay CSV.")
-    parser.add_argument("csv_path", help="Validated assay CSV")
+    parser = argparse.ArgumentParser(description="Summarise a ProteinGym assay CSV (validated first).")
+    parser.add_argument("csv_path", help="Assay CSV")
     args = parser.parse_args()
 
-    summary = summarize(Path(args.csv_path))
+    try:
+        summary = summarize(Path(args.csv_path))
+    except ValueError as exc:
+        print(f"FAIL: {exc}")
+        return 1
     print(f"rows: {summary['rows']}")
     print(f"dms_score_min: {summary['score_min']:.6f}")
     print(f"dms_score_mean: {summary['score_mean']:.6f}")
