@@ -15,6 +15,12 @@ and `docs/FAILURE_GUIDE.md`, plus the tested input checkers in
 `scripts/` (`check_assay_csv.py`, `summarize_assay.py`). No assay
 has been downloaded into this repository and no comparison has run.
 
+Scripts prepared so far (all tested, none run on real assay data yet):
+`scripts/check_assay_csv.py`, `scripts/summarize_assay.py`,
+`scripts/classify_mutants.py`, `scripts/summarize_by_kind.py`,
+`scripts/check_metric_rows.py`, `scripts/summarize_metrics.py` and
+`scripts/freeze_block.py`.
+
 ## Question
 
 Against a few measured ProteinGym assays, where do pre-trained
