@@ -57,6 +57,9 @@ def main() -> int:
 
     try:
         summary = summarize(Path(args.csv_path))
+    except FileNotFoundError as exc:
+        print(f"FAIL: input file not found: {exc.filename or exc}")
+        return 1
     except ValueError as exc:
         print(f"FAIL: {exc}")
         return 1

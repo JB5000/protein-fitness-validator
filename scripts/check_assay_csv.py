@@ -22,6 +22,8 @@ SUBSTITUTION_RE = re.compile(r"^[A-Z][0-9]+[A-Z]$")
 
 
 def check(path: Path, allow_indel: bool = False) -> list[str]:
+    if not path.is_file():
+        return [f"input file not found: {path}"]
     problems: list[str] = []
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
