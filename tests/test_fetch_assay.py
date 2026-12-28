@@ -1,0 +1,64 @@
+import io
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from fetch_assay import fetch_assay
+
+
+class FakeResponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def fake_opener(payload: bytes, seen_urls: list[str]):
+    def opener(url):
+        seen_urls.append(url)
+        return FakeResponse(payload)
+
+    return opener
+
+
+class FetchAssayTests(unittest.TestCase):
+    def test_downloads_and_writes_with_verified_url(self) -> None:
+        seen: list[str] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "nested" / "assay.pgdata"
+            size = fetch_assay(
+                "GLPA_HUMAN_Elazar_2016.pgdata",
+                out,
+                expected_bytes=4,
+                opener=fake_opener(b"DATA", seen),
+            )
+            self.assertEqual(size, 4)
+            self.assertEqual(out.read_bytes(), b"DATA")
+            self.assertEqual(
+                seen,
+                ["https://huggingface.co/datasets/ProteinGym/ProteinGym2.0/resolve/main/GLPA_HUMAN_Elazar_2016.pgdata"],
+            )
+
+    def test_size_mismatch_refuses_and_writes_nothing(self) -> None:
+        seen: list[str] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "assay.pgdata"
+            with self.assertRaises(ValueError):
+                fetch_assay("A.pgdata", out, expected_bytes=99, opener=fake_opener(b"DATA", seen))
+            self.assertFalse(out.exists())
+
+    def test_path_traversal_filename_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "assay.pgdata"
+            with self.assertRaises(ValueError):
+                fetch_assay("../escape.pgdata", out, opener=fake_opener(b"DATA", []))
+            self.assertFalse(out.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
