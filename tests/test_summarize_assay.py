@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -35,6 +36,39 @@ class SummarizeAssayTests(unittest.TestCase):
             path.write_text(HEADER, encoding="utf-8")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class SummarizeAssayCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text(HEADER + body, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "summarize_assay.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_prints_statistics_and_bins(self) -> None:
+        result = self._run_cli("MKT,0.0,0,A1C\nMKT,1.0,1,A2C\nMKT,2.0,1,A3C\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "rows: 3",
+                "dms_score_min: 0.000000",
+                "dms_score_mean: 1.000000",
+                "dms_score_max: 2.000000",
+                "bin 0: 1",
+                "bin 1: 2",
+            ],
+        )
+
+    def test_cli_empty_csv_fails(self) -> None:
+        result = self._run_cli("")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
