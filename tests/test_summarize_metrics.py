@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -33,6 +34,34 @@ class SummarizeMetricsTests(unittest.TestCase):
             path.write_text(HEADER + "A1,ESM1v,1.5,245,0.9,note\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class SummarizeMetricsCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "metrics.csv"
+            path.write_text(HEADER + body, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "summarize_metrics.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_prints_rows_and_mean_coverage(self) -> None:
+        result = self._run_cli(
+            "A1,ESM1v,0.4,245,0.9,note\nA2,ESM1v,0.3,100,0.7,note\nA1,EVE,0.5,245,1.0,note\n"
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(
+            set(result.stdout.splitlines()),
+            {"ESM1v: rows=2 mean_coverage=0.8000", "EVE: rows=1 mean_coverage=1.0000"},
+        )
+
+    def test_cli_out_of_range_fails(self) -> None:
+        result = self._run_cli("A1,ESM1v,1.5,245,0.9,note\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
