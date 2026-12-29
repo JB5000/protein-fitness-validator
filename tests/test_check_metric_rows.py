@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -35,6 +36,28 @@ class CheckMetricRowsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = write(tmp, GOOD + GOOD)
             self.assertTrue(any("duplicate assay/predictor" in p for p in check(path)))
+
+
+class CheckMetricRowsCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_metric_rows.py"), str(path)],
+                capture_output=True, text=True,
+            )
+
+    def test_cli_success_exact_message(self) -> None:
+        result = self._run_cli(GOOD)
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: metric rows satisfy the METRICS.md output shape.")
+
+    def test_cli_out_of_range_fails(self) -> None:
+        result = self._run_cli("A,P1,1.5,-3,1.2,note\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("spearman outside", result.stdout)
+        self.assertIn("coverage outside", result.stdout)
+
 
 
 if __name__ == "__main__":
