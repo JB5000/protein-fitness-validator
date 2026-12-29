@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -36,6 +37,29 @@ class CheckAssayCsvTests(unittest.TestCase):
             path = write(tmp, "MKT,0.5,1,101insAB\n")
             self.assertTrue(any("not substitution form" in p for p in check(path)))
             self.assertEqual(check(path, allow_indel=True), [])
+
+
+class CheckAssayCsvCliTests(unittest.TestCase):
+    def _run_cli(self, body: str, extra: list[str] | None = None) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            argv = [sys.executable, str(ROOT / "scripts" / "check_assay_csv.py"), str(path)]
+            if extra:
+                argv.extend(extra)
+            return subprocess.run(argv, capture_output=True, text=True)
+
+    def test_cli_success_reports_row_count(self) -> None:
+        result = self._run_cli("MKT,0.5,1,A101C\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: assay CSV valid (1 data rows).")
+
+    def test_cli_indel_rejected_unless_allowed(self) -> None:
+        rejected = self._run_cli("MKT,0.5,1,101insAB\n")
+        self.assertEqual(rejected.returncode, 1)
+        self.assertIn("not substitution form", rejected.stdout)
+        accepted = self._run_cli("MKT,0.5,1,101insAB\n", ["--allow-indel"])
+        self.assertEqual(accepted.returncode, 0, msg=accepted.stderr)
+
 
 
 if __name__ == "__main__":
