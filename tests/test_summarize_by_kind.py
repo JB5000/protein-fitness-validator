@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -34,6 +35,57 @@ class SummarizeByKindTests(unittest.TestCase):
             path.write_text(HEADER + "MKT,oops,1,A101C\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class SummarizeByKindGuardTests(unittest.TestCase):
+    def test_missing_required_columns_raise(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text("sequence,mutant\nMKT,A101C\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                summarize(path)
+
+    def test_no_data_rows_raise(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text(HEADER, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                summarize(path)
+
+
+class SummarizeByKindCliTests(unittest.TestCase):
+    def _run_cli(self, target: Path) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "summarize_by_kind.py"), str(target)],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_cli_success_formats_means(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text(
+                HEADER + "MKT,1.0,1,A101C\n" + "MKT,3.0,1,A102C\n",
+                encoding="utf-8",
+            )
+            result = self._run_cli(path)
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            self.assertIn("substitution: n=2 mean_score=2.000000", result.stdout)
+
+    def test_cli_missing_file_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            result = self._run_cli(Path(tmp) / "does_not_exist.csv")
+            self.assertEqual(result.returncode, 1)
+            self.assertTrue(result.stdout.startswith("FAIL: input file not found:"))
+
+    def test_cli_bad_score_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text(HEADER + "MKT,oops,1,A101C\n", encoding="utf-8")
+            result = self._run_cli(path)
+            self.assertEqual(result.returncode, 1)
+            self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
