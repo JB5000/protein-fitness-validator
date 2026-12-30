@@ -58,5 +58,24 @@ class StrictLabelTests(unittest.TestCase):
                 summarize(path)
 
 
+class DuplicateAndCrlfTests(unittest.TestCase):
+    def test_duplicate_rows_are_counted_twice(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text(HEADER + "MKT,0.5,1,A101C\nMKT,0.5,1,A101C\n", encoding="utf-8")
+            summary = summarize(path)
+            self.assertEqual(summary["rows"], 2)
+            self.assertEqual(summary["kinds"], {"substitution": 2})
+            self.assertEqual(summary["replacements"], {"A->C": 2})
+
+    def test_crlf_assay_summarizes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_bytes(b"sequence,DMS Score,DMS Score Bin,mutant\r\nMKT,0.5,1,W23*\r\n")
+            summary = summarize(path)
+            self.assertEqual(summary["rows"], 1)
+            self.assertEqual(summary["kinds"], {"stop_gained": 1})
+
+
 if __name__ == "__main__":
     unittest.main()
