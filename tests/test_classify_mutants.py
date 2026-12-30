@@ -36,5 +36,27 @@ class ClassifyMutantTests(unittest.TestCase):
             self.assertEqual(summary["replacements"]["A->C"], 2)
 
 
+class StrictLabelTests(unittest.TestCase):
+    def test_whitespace_is_stripped_but_lowercase_is_other(self) -> None:
+        self.assertEqual(classify_mutant(" A101C "), ("substitution", "A->C"))
+        self.assertEqual(classify_mutant("a101c"), ("other", ""))
+        self.assertEqual(classify_mutant("AA101C"), ("other", ""))
+        self.assertEqual(classify_mutant("A101"), ("other", ""))
+        self.assertEqual(classify_mutant("A101**"), ("other", ""))
+
+    def test_summarize_header_only_counts_zero(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text(HEADER, encoding="utf-8")
+            self.assertEqual(summarize(path), {"rows": 0, "kinds": {}, "replacements": {}})
+
+    def test_summarize_without_mutant_column_raises(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text("sequence,DMS Score\nMKT,0.5\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                summarize(path)
+
+
 if __name__ == "__main__":
     unittest.main()
