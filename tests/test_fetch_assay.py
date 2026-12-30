@@ -95,6 +95,31 @@ class FetchAssayCliTests(unittest.TestCase):
                 self.assertIn("plain archive name", result.stdout)
                 self.assertFalse(output.exists())
 
+    def test_cli_help_lists_expected_bytes(self) -> None:
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "fetch_assay.py"), "--help"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("--expected-bytes", result.stdout)
+
+    def test_cli_rejects_non_integer_expected_bytes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "out.pgdata"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts" / "fetch_assay.py"),
+                    "A.pgdata",
+                    str(output),
+                    "--expected-bytes", "abc",
+                ],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("--expected-bytes", result.stderr)
+            self.assertFalse(output.exists())
+
 
 
 if __name__ == "__main__":
