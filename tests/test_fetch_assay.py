@@ -1,4 +1,5 @@
 import io
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -58,6 +59,25 @@ class FetchAssayTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 fetch_assay("../escape.pgdata", out, opener=fake_opener(b"DATA", []))
             self.assertFalse(out.exists())
+
+
+class FetchAssayCliTests(unittest.TestCase):
+    def test_cli_rejects_path_traversal_filename(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "out.pgdata"
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts" / "fetch_assay.py"),
+                    "../evil.pgdata",
+                    str(output),
+                ],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("plain archive name", result.stdout)
+            self.assertFalse(output.exists())
+
 
 
 if __name__ == "__main__":
