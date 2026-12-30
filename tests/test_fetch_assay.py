@@ -78,6 +78,23 @@ class FetchAssayCliTests(unittest.TestCase):
             self.assertIn("plain archive name", result.stdout)
             self.assertFalse(output.exists())
 
+    def test_cli_rejects_reserved_filenames(self) -> None:
+        for name in ("..", ""):
+            with tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp) / "out.pgdata"
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        str(ROOT / "scripts" / "fetch_assay.py"),
+                        name,
+                        str(output),
+                    ],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 1, name)
+                self.assertIn("plain archive name", result.stdout)
+                self.assertFalse(output.exists())
+
 
 
 if __name__ == "__main__":
