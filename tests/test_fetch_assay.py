@@ -122,5 +122,21 @@ class FetchAssayCliTests(unittest.TestCase):
 
 
 
+class EmptyDownloadTests(unittest.TestCase):
+    def test_zero_expected_bytes_accepts_empty_payload(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "empty.pgdata"
+            size = fetch_assay("A.pgdata", out, expected_bytes=0, opener=fake_opener(b"", []))
+            self.assertEqual(size, 0)
+            self.assertEqual(out.read_bytes(), b"")
+
+    def test_zero_expected_bytes_refuses_nonempty_payload(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "out.pgdata"
+            with self.assertRaises(ValueError):
+                fetch_assay("A.pgdata", out, expected_bytes=0, opener=fake_opener(b"DATA", []))
+            self.assertFalse(out.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
