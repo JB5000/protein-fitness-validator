@@ -64,5 +64,21 @@ class SummarizeMetricsCliTests(unittest.TestCase):
 
 
 
+class PredictorToleranceTests(unittest.TestCase):
+    def test_padded_predictor_names_count_together(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "metrics.csv"
+            path.write_text(
+                "assay,predictor,spearman,n_mutations,coverage,failure_note\n"
+                "A1, ESA ,0.5,10,0.5,note\n"
+                "A2,ESA,0.5,10,0.7,note\n",
+                encoding="utf-8",
+            )
+            summary = summarize(path)
+            self.assertEqual(list(summary), ["ESA"])
+            self.assertEqual(summary["ESA"]["rows"], 2)
+            self.assertAlmostEqual(summary["ESA"]["mean_coverage"], 0.6)
+
+
 if __name__ == "__main__":
     unittest.main()
