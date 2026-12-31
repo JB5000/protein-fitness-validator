@@ -71,5 +71,21 @@ class SummarizeAssayCliTests(unittest.TestCase):
 
 
 
+class BinLabelTests(unittest.TestCase):
+    def test_bin_labels_sort_lexicographically_and_strip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text(
+                HEADER
+                + "MKT,0.5,2,A1C\n"
+                + "MKT,1.5, 2 ,A2C\n"
+                + "MKT,2.5,10,A3C\n",
+                encoding="utf-8",
+            )
+            summary = summarize(path)
+            self.assertEqual(summary["bins"], {"10": 1, "2": 2})
+            self.assertEqual(list(summary["bins"]), ["10", "2"])
+
+
 if __name__ == "__main__":
     unittest.main()
