@@ -60,5 +60,30 @@ class CheckMetricRowsCliTests(unittest.TestCase):
 
 
 
+class MetricBoundsEdgeTests(unittest.TestCase):
+    HEADER = "assay,predictor,spearman,n_mutations,coverage,failure_note\n"
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "metrics.csv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_inclusive_bounds_are_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "A1,P1,1,10,1,note\nA2,P1,-1,10,0,note\n")
+            self.assertEqual(check(path), [])
+
+    def test_nan_spearman_is_outside_the_range(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "A1,P1,nan,10,0.5,note\n")
+            problems = check(path)
+            self.assertTrue(any("spearman outside [-1, 1]: nan" in p for p in problems))
+
+    def test_signed_mutation_count_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "A1,P1,0.5,+5,0.5,note\n")
+            self.assertEqual(check(path), [])
+
+
 if __name__ == "__main__":
     unittest.main()
