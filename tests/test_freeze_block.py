@@ -54,6 +54,14 @@ class FreezeBlockOrderTests(unittest.TestCase):
                 "- checker: PASS\n",
             )
 
+    def test_stop_mutant_is_refused_by_the_freeze_checker(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text(self.HEADER + "MKT,0.5,1,W23*\n", encoding="utf-8")
+            with self.assertRaises(ValueError) as ctx:
+                freeze_block(path)
+            self.assertIn("not substitution form", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
