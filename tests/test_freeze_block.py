@@ -28,5 +28,32 @@ class FreezeBlockTests(unittest.TestCase):
             self.assertIn("- checker: PASS", block)
 
 
+class FreezeBlockOrderTests(unittest.TestCase):
+    HEADER = "sequence,DMS Score,DMS Score Bin,mutant\n"
+
+    def test_bins_lexicographic_and_kinds_in_first_seen_order(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "assay.csv"
+            path.write_text(
+                self.HEADER
+                + "MKT,0.5,2,A101C\n"
+                + "MKT,0.5,10,A102C\n"
+                + "MKT,0.5,2,A103C\n"
+                + "MKT,0.5,10,G5G\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                freeze_block(path),
+                "## Freeze record (from validated assay CSV)\n"
+                "\n"
+                "- rows: 4\n"
+                "- bin 10: 2\n"
+                "- bin 2: 2\n"
+                "- kind substitution: 3\n"
+                "- kind synonymous: 1\n"
+                "- checker: PASS\n",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
